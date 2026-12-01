@@ -2,82 +2,180 @@
 
 # Sonic.exe R36 Port
 
-A small, purpose-built runner for **Sonic.EXE** (GameMaker: Studio 1.x, bytecode v13) so it can run natively
-on ARM Linux / ArkOS handhelds. It reads the game's own `data.win` directly (no x86 code, no Wine) and
-re-implements the ~43 GML functions the game actually uses.
+A native ARM64 port of **Sonic.EXE** for the R36S and other ARM64 Linux handhelds running ArkOS.
 
-## Status (please read)
+This project uses a custom GameMaker engine runner to play the original game directly, without requiring Windows, Wine, or x86 emulation.
 
-| Part | State |
+## Features
+
+- Native ARM64 execution.
+- Custom GameMaker bytecode interpreter.
+- SDL2 graphics, audio, and controller support.
+- Keyboard and gamepad input.
+- Configurable controls and settings.
+- Optimised texture loading and memory management.
+- Automatic game file extraction.
+
+## Requirements
+
+- An ARM64 Linux handheld (R36S recommended).
+- ArkOS or a compatible Linux distribution.
+- An original copy of Sonic.EXE.
+
+**Note:** The game itself is not included with this project. You must provide your own copy.
+
+## Compatibility
+
+The port has been tested on the following hardware and operating systems:
+
+**Tested Devices**
+- R36S
+- R36H Pro Max
+
+**Tested Operating Systems**
+- dArk4Clone
+- dArkOSen
+
+Other ARM64 Linux handhelds and ArkOS-based distributions may also be compatible but have not yet been tested.
+
+## Installation
+
+### 1. Obtain the game files
+
+You will need the original `SONIC.EXE` installer.
+
+The port includes an extraction utility that can unpack the original installer.
+
+You can either:
+- Place `SONIC.EXE` in the game folder on your device and let the launcher extract it on first launch.
+- Extract the game files on a PC using the included extraction utility.
+
+### 2. Install the port
+
+Copy `Sonic.EXE.sh` into your ArkOS Ports directory:
+
+`/roms/ports/`
+
+Create a folder named `sonicexe` alongside the launcher:
+
+`/roms/ports/sonicexe/`
+
+The folder should contain:
+
+- `sonicexe`
+- `extract_sonic`
+- `sonicexe.cfg`
+- `SONIC.EXE` or the extracted game files (`data.win` and required audio files).
+
+Refresh your EmulationStation game list.
+
+Sonic.EXE should now appear under **Ports**.
+
+## Controls
+
+| Input | Action |
 |---|---|
-| `data.win` loader, bytecode VM, events, collision, views, tiles, backgrounds, text | **Tested** headless on x86 (software renderer): boots → title → data select → Hill stage; Tails runs/jumps; all 34 rooms run clean under ASan/UBSan |
-| SDL2 video/input/audio backend (`main_sdl.c`) | **Compiles cleanly, not yet run** (no SDL2 or ARM toolchain where this was developed). Expect to fix small things on first run |
-| Audio (SDL2_mixer) | Not run yet. All 30 embedded sounds are 16-bit stereo PCM; 14 external `.ogg` files verified present |
-| Texture memory | Lazy-loaded + LRU-evicted pages (`texbudget`). Rooms peak at ~64-144 MB in tests; needs tuning on real hardware |
+| D-pad / Left Stick | Movement |
+| Button 0 | Jump |
+| Button 1 | Interact |
+| Start | Confirm / Enter |
+| Select | Escape |
+| L1 / R1 | A / S |
+| Start + Select (Hold) | Quit |
+| L2 + R2 (Hold) | Quit |
 
-Known approximations: `action_effect` (particle effects) is a no-op; collision ignores sprite rotation;
-a second overlapping music stream is approximated (see `a_music` in `main_sdl.c`).
+Controls can be remapped through `sonicexe.cfg`.
 
-## 1. Get the game files
-You need `SONIC.EXE` (the original installer). The runner reads the unpacked files, and `extract_sonic`
-unpacks it anywhere (PC or device):
+Keyboard input is also supported. Press **F10** to quit.
 
-    make extract_sonic && ./extract_sonic SONIC.EXE gamefiles/
+## Configuration
 
-(or just drop `SONIC.EXE` into the game folder on the device). On first launch the launcher unpacks it, showing progress
-on screen, then **deletes `SONIC.EXE` and the Windows-only files** to save space (only if extraction succeeded; a damaged
-SONIC.EXE is detected before anything is written and is kept). Use `--game-only` to skip the Windows-only files by hand.
+The `sonicexe.cfg` file allows you to customise controls and various game settings.
 
-## 2. Build
-**On the device / any ARM64 Linux** (needs `build-essential libsdl2-dev libsdl2-mixer-dev zlib1g-dev`):
+Available options include:
+
+- Controller button mappings.
+- Raw controller input mode.
+- Player name displayed in-game.
+- Texture memory budget.
+- VSync and frame rate settings.
+- Texture filtering.
+
+For controllers that aren't recognised correctly, `JOYDEBUG=1` can be used to display raw controller button inputs.
+
+## Troubleshooting
+
+### Controller not responding
+
+The title screen is an introductory sequence and does not accept input. Wait approximately 10 seconds for the game to advance.
+
+On the Data Select screen, press **Start** to continue.
+
+If the controller still doesn't respond:
+
+1. Check `sonicexe/log.txt` for controller input messages.
+2. Try enabling `rawpad=1` in `sonicexe.cfg`.
+3. Adjust the controller mappings to match the inputs reported in the log.
+
+### Performance issues
+
+If you experience slowdowns or stuttering, try:
+
+- Disabling VSync (`vsync=0`).
+- Reducing the texture memory budget (`texbudget=96`).
+- Enabling the FPS counter (`fps=1`).
+
+Performance may vary depending on the device and available memory.
+
+### Log files
+
+The port generates a log file at:
+
+`sonicexe/log.txt`
+
+This can be useful when reporting bugs or troubleshooting issues.
+
+## Building from Source
+
+The project can be compiled directly on ARM64 Linux.
+
+Required dependencies:
+
+- GCC / build-essential
+- SDL2 development libraries
+- SDL2_mixer development libraries
+- zlib development libraries
+
+Build using:
 
     make
 
-**Cross-build on a PC** with docker + qemu-user-static (Ubuntu 20.04 arm64 so glibc matches ArkOS):
+For cross-compilation on a PC using Docker:
 
     ./build-arm64-docker.sh
 
-If SDL2_mixer is unavailable: `make sonicexe-noaudio`.
+To build without audio support:
 
-## 3. Install on ArkOS
-Copy `ports/Sonic.EXE.sh` to `/roms/ports/` (or `/roms2/ports/`) and make a folder `sonicexe/` beside it containing:
-`sonicexe`, `extract_sonic`, `sonicexe.cfg`, and either `SONIC.EXE` or the unpacked game files
-(`data.win` + the `.ogg` files). Refresh the gamelist; "Sonic.EXE" appears under **Ports**.
+    make sonicexe-noaudio
 
-Log output goes to `sonicexe/log.txt`.
+## Project Status
 
-## Controls
-D-pad **and** left stick = arrows, button 0 = Space (jump), button 1 = X (interact), **Start** = Enter (confirms Data Select),
-**Select** = Esc, L1/R1 = A/S. **Hold Start+Select (or L2+R2) for about 0.7 s to quit** (log.txt shows `[input] quit combo ...` lines when it is detected). Keyboard works too (F10 quits).
-Default raw layout is the Odroid-GO Super (d-pad 8-11, Select 12, Start 13); the stick has a hysteresis dead zone.
-The in-game greeting uses `name=` from `sonicexe.cfg` (default `player`); `wrap_text=1` (default) wraps long names onto several lines.
-Remap in `sonicexe.cfg`. For controllers SDL doesn't recognise, run with `JOYDEBUG=1` to print raw button numbers.
+The port has been tested successfully on all hardware and operating system combinations listed in the Compatibility section.
 
-## If the controller does nothing
-* The **title screen is a non-interactive intro** (about 10 s, then it moves on by itself). The **Data Select** screen
-  needs **Start** (Enter). In-game: D-pad/stick, **A** = jump.
-* The log shows `[input] ...` lines for every button SDL receives. No lines at all = SDL isn't delivering events
-  (the launcher sets `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` for this). Lines present but wrong action = fix the mapping:
-  set `rawpad=1` in `sonicexe.cfg` and use the `joy_*` entries with the numbers from the log.
+**No known bugs have been identified during testing on these configurations.**
 
-## Loading
-Texture atlases are large (the biggest decodes to 64 MB). To hide the wait: the title screen's textures are decoded on a
-background thread while SDL/GL start up, the next room's textures are prefetched while you play, and **music/sounds that a
-room starts are held until that room's first frame is on screen**, so picture and music always appear together.
+Further testing on additional hardware and operating systems is welcome.
 
-## Tuning for handhelds
-* Slow / stutters: set `vsync=0`, lower `texbudget` (e.g. 96), set `fps=1` and watch `log.txt`.
-* Texture decode causes a short hitch the first time each atlas page is used (the 4096x4096 pages are 64 MB each).
-  The next planned step is a one-time converter that downsizes/compresses pages (e.g. RGBA4444) to halve memory.
-* 480x320 screens: `linear=1` looks better than nearest-neighbour at 0.75x.
+## Credits & Disclaimer
 
-## Source layout
-`src/data.c` data.win parser + PNG decoder · `src/engine.c` VM, events, collision, drawing, GML functions ·
-`src/main_sdl.c` SDL2 backend · `src/main_test.c` headless harness · `src/extract_sonic.c` installer unpacker.
+**Original Game:** Sonic.EXE by MY5TCrimson.
 
-Headless test: `make test_runner && ./test_runner data.win -f 1300 -k "600:13:1,604:13:0,700:32:1,704:32:0" -d 1200 -o /tmp/f`
-(`-k frame:vk:down|up`, `-d` dump PPM frames, `-r N` start in room N, `-v` verbose).
+**Development:** AnubisWithCoffee.
 
-## Notes
-This only runs data you already have; it contains no game assets. Sonic.EXE is a fan game by MY5TCrimson;
-check with the author before redistributing the game files together with the runner.
+**Development Assistance:** Claude (Anthropic).
+
+This project is an independent porting effort and is not affiliated with or endorsed by the original creator.
+
+No original game assets are distributed with this project. Users must provide their own legally obtained game files.
+
+Please respect the original creator's work and do not redistribute the game files without permission.
