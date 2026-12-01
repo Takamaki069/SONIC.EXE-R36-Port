@@ -80,9 +80,7 @@ Sonic.EXE should now appear under **Ports**.
 | Button 1 | Interact |
 | Start | Confirm / Enter |
 | Select | Escape |
-| L1 / R1 | A / S |
 | Start + Select (Hold) | Quit |
-| L2 + R2 (Hold) | Quit |
 
 Controls can be remapped through `sonicexe.cfg`.
 
