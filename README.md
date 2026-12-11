@@ -28,15 +28,11 @@ This project uses a custom GameMaker engine runner to play the original game dir
 
 The port has been tested on the following hardware and operating systems:
 
-**Tested Devices**
-- R36S
-- R36H Pro Max
-
-**Tested Operating Systems**
-- dArk4Clone
-- dArkOSen
-
-Other ARM64 Linux handhelds and ArkOS-based distributions may also be compatible but have not yet been tested.
+| Hardware | Operating System | Status |
+|---|---|---|
+| R36S  | (d)Ark4Clone / dArkOSen | Tested |
+| R36H Pro Max  | (d)Ark4Clone / dArkOSen | Tested |
+| Other RK3326-based handhelds | Compatible ArkOS / dArkOS variants | Untested |
 
 ## Installation
 
