@@ -11,7 +11,7 @@ This project uses a custom GameMaker engine runner to play the original game dir
 - Native ARM64 execution.
 - Custom GameMaker bytecode interpreter.
 - SDL2 graphics, audio, and controller support.
-- Keyboard and gamepad input.
+- Full gamepad input.
 - Configurable controls and settings.
 - Optimised texture loading and memory management.
 - Automatic game file extraction.
